@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frog Number Game 🐸</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+      background: linear-gradient(180deg, #87CEEB 0%, #87CEEB 60%, #4CAF50 60%, #4CAF50 100%);
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* POND */
+    .pond {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 380px;
+      height: 100px;
+      background: radial-gradient(ellipse, #1a9fd4 60%, #0d7faa 100%);
+      border-radius: 50%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .pond::after {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 60px;
+      height: 20px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 50%;
+      transform: rotate(-20deg);
+    }
+
+    /* FROG */
+    .frog-container {
+      position: absolute;
+      bottom: 95px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    .frog-emoji {
+      font-size: 80px;
+      line-height: 1;
+      display: block;
+      transition: transform 0.1s;
+      cursor: default;
+      filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.3));
+    }
+    .frog-emoji.happy {
+      animation: frogDance 0.5s ease-in-out 4;
+    }
+    .frog-emoji.chomp {
+      animation: chomp 0.2s ease-in-out;
+    }
+    @keyframes frogDance {
+      0%   { transform: translateY(0) rotate(0deg); }
+      25%  { transform: translateY(-20px) rotate(-10deg); }
+      50%  { transform: translateY(0) rotate(0deg); }
+      75%  { transform: translateY(-20px) rotate(10deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+    @keyframes chomp {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    /* SPEECH BUBBLE */
+    .speech-bubble {
+      position: absolute;
+      bottom: 200px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      border-radius: 20px;
+      padding: 16px 24px;
+      font-size: 26px;
+      font-weight: bold;
+      color: #333;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      white-space: nowrap;
+      border: 3px solid #aaa;
+      min-width: 280px;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 12px solid transparent;
+      border-top-color: white;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 14px solid transparent;
+      border-top-color: #aaa;
+    }
+    .target-number {
+      font-size: 52px;
+      color: #e74c3c;
+      text-shadow: 2px 2px 0 #c0392b;
+    }
+
+    /* COUNTER */
+    .counter {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.9);
+      border-radius: 20px;
+      padding: 10px 28px;
+      font-size: 28px;
+      font-weight: bold;
+      color: #333;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+    .caught-count {
+      font-size: 48px;
+      color: #27ae60;
+      font-weight: bold;
+    }
+
+    /* FLIES */
+    .fly {
+      position: absolute;
+      font-size: 38px;
+      cursor: pointer;
+      animation: flyAround linear infinite;
+      transition: transform 0.1s;
+      filter: drop-shadow(1px 2px 3px rgba(0,0,0,0.3));
+    }
+    .fly:hover {
+      transform: scale(1.2);
+    }
+    .fly.caught {
+      animation: flyToCatch 0.3s ease-in forwards;
+      pointer-events: none;
+    }
+    @keyframes flyAround {
+      0%   { transform: translate(0px, 0px) rotate(0deg); }
+      20%  { transform: translate(var(--dx1), var(--dy1)) rotate(15deg); }
+      40%  { transform: translate(var(--dx2), var(--dy2)) rotate(-10deg); }
+      60%  { transform: translate(var(--dx3), var(--dy3)) rotate(20deg); }
+      80%  { transform: translate(var(--dx4), var(--dy4)) rotate(-5deg); }
+      100% { transform: translate(0px, 0px) rotate(0deg); }
+    }
+    @keyframes flyToCatch {
+      0%   { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0) translateY(200px); opacity: 0; }
+    }
+
+    /* STARS / CELEBRATION */
+    .star {
+      position: absolute;
+      font-size: 40px;
+      pointer-events: none;
+      animation: starPop 1.2s ease-out forwards;
+    }
+    @keyframes starPop {
+      0%   { transform: scale(0) rotate(0deg); opacity: 1; }
+      60%  { transform: scale(1.4) rotate(180deg); opacity: 1; }
+      100% { transform: scale(0.8) rotate(360deg) translateY(-80px); opacity: 0; }
+    }
+
+    /* LILY PADS (decoration) */
+    .lily-pad {
+      position: absolute;
+      border-radius: 50%;
+      background: #2d8a4e;
+    }
+
+    /* CLOUDS */
+    .cloud {
+      position: absolute;
+      font-size: 60px;
+      opacity: 0.8;
+      animation: cloudDrift linear infinite;
+    }
+    @keyframes cloudDrift {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(110vw); }
+    }
+
+    /* LEVEL INDICATOR */
+    .level-badge {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: #f39c12;
+      color: white;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      flex-direction: column;
+    }
+    .level-badge span { font-size: 11px; }
+
+    /* BUTTONS */
+    .btn {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 40px;
+      font-size: 28px;
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #c0392b;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #c0392b;
+    }
+    .btn.green {
+      background: #27ae60;
+      box-shadow: 0 4px 0 #1e8449;
+    }
+    .btn.green:active { box-shadow: 0 1px 0 #1e8449; }
+
+    /* OVERLAY */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .overlay.hidden { display: none; }
+    .overlay-box {
+      background: white;
+      border-radius: 30px;
+      padding: 40px;
+      text-align: center;
+      max-width: 380px;
+      width: 90%;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+    }
+    .overlay-box h1 { font-size: 36px; margin-bottom: 12px; }
+    .overlay-box p  { font-size: 20px; color: #555; margin-bottom: 24px; }
+    .overlay-box .big { font-size: 80px; margin-bottom: 8px; }
+
+    /* NUMBER CHOICE BUTTONS */
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .num-btn {
+      background: #3498db;
+      color: white;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      padding: 14px 0;
+      font-size: 24px;
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #2980b9;
+      transition: transform 0.1s;
+    }
+    .num-btn:hover { background: #2980b9; }
+    .num-btn.selected {
+      border-color: #e74c3c;
+      background: #e74c3c;
+      box-shadow: 0 3px 0 #c0392b;
+    }
+    .num-btn:active { transform: translateY(2px); }
+
+    .flies-area {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .flies-area .fly { pointer-events: all; }
+  </style>
+</head>
+<body>
+
+<!-- Clouds -->
+<div class="cloud" style="top:30px;left:-80px;animation-duration:30s;animation-delay:0s">☁️</div>
+<div class="cloud" style="top:60px;left:-80px;animation-duration:45s;animation-delay:10s;font-size:40px;opacity:0.6">☁️</div>
+<div class="cloud" style="top:15px;left:-80px;animation-duration:38s;animation-delay:22s">☁️</div>
+
+<!-- Pond -->
+<div class="pond">
+  <div class="lily-pad" style="width:40px;height:25px;left:40px;top:35px;opacity:0.9"></div>
+  <div class="lily-pad" style="width:30px;height:18px;right:50px;top:50px;opacity:0.8"></div>
+  <div class="lily-pad" style="width:35px;height:20px;left:160px;top:65px;opacity:0.85"></div>
+</div>
+
+<!-- Frog -->
+<div class="frog-container">
+  <span class="frog-emoji" id="frog">🐸</span>
+</div>
+
+<!-- Speech bubble -->
+<div class="speech-bubble" id="bubble">
+  Catch me <span class="target-number" id="targetDisplay">?</span> flies!
+</div>
+
+<!-- Counter top -->
+<div class="counter">
+  🪰 Caught: <span class="caught-count" id="caughtDisplay">0</span>
+</div>
+
+<!-- Level badge -->
+<div class="level-badge" id="levelBadge">
+  <span>Level</span>
+  <span id="levelNum">1</span>
+</div>
+
+<!-- Flies area -->
+<div class="flies-area" id="fliesArea"></div>
+
+<!-- START overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="overlay-box">
+    <div class="big">🐸</div>
+    <h1>Frog Number Game!</h1>
+    <p>Help the hungry frog catch flies!<br>Count carefully! 🪰</p>
+    <div style="margin-bottom:16px">
+      <p style="font-weight:bold;margin-bottom:8px">Pick numbers to practice:</p>
+      <div class="number-grid" id="numberGrid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+    <button class="btn green" id="startBtn">Let's Play! 🎉</button>
+  </div>
+</div>
+
+<!-- WIN overlay -->
+<div class="overlay hidden" id="winOverlay">
+  <div class="overlay-box">
+    <div class="big" id="winEmoji">⭐</div>
+    <h1 id="winTitle">Amazing!</h1>
+    <p id="winMsg">You caught all the flies!</p>
+    <button class="btn green" id="nextBtn" style="margin-top:8px">Next Round! 🐸</button>
+  </div>
+</div>
+
+<script>
+  // ─── CONFIG ───────────────────────────────────────────────────────────────
+  const CELEBRATES = [
+    { emoji:'⭐', title:'Superstar!',   msg:'You did it! The frog is SO happy!' },
+    { emoji:'🎉', title:'Amazing!',     msg:'You caught them all! Yay!' },
+    { emoji:'🌟', title:'Wow wow wow!', msg:'The frog loves you!' },
+    { emoji:'🏆', title:'Champion!',    msg:'Perfect counting!' },
+    { emoji:'💚', title:'Wonderful!',   msg:'The frog did a happy dance!' },
+  ];
+
+  const FLY_EMOJIS = ['🪰','🦟','🦋','🐝'];
+
+  // ─── STATE ────────────────────────────────────────────────────────────────
+  let targetNumber = 3;
+  let caught = 0;
+  let flies = [];
+  let selectedNums = [1,2,3,4,5];
+  let roundActive = false;
+  let level = 1;
+
+  // ─── ELEMENTS ─────────────────────────────────────────────────────────────
+  const frog          = document.getElementById('frog');
+  const bubble        = document.getElementById('bubble');
+  const targetDisplay = document.getElementById('targetDisplay');
+  const caughtDisplay = document.getElementById('caughtDisplay');
+  const fliesArea     = document.getElementById('fliesArea');
+  const startOverlay  = document.getElementById('startOverlay');
+  const winOverlay    = document.getElementById('winOverlay');
+  const levelBadge    = document.getElementById('levelBadge');
+  const levelNum      = document.getElementById('levelNum');
+  const numberGrid    = document.getElementById('numberGrid');
+
+  // ─── NUMBER SELECTOR ──────────────────────────────────────────────────────
+  for (let n = 1; n <= 10; n++) {
+    const btn = document.createElement('button');
+    btn.className = 'num-btn' + (selectedNums.includes(n) ? ' selected' : '');
+    btn.textContent = n;
+    btn.dataset.num = n;
+    btn.addEventListener('click', () => {
+      const idx = selectedNums.indexOf(n);
+      if (idx === -1) {
+        selectedNums.push(n);
+        btn.classList.add('selected');
+      } else if (selectedNums.length > 1) {
+        selectedNums.splice(idx, 1);
+        btn.classList.remove('selected');
+      }
+    });
+    numberGrid.appendChild(btn);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    startOverlay.classList.add('hidden');
+    level = 1;
+    levelNum.textContent = level;
+    startRound();
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    winOverlay.classList.add('hidden');
+    level++;
+    levelNum.textContent = level;
+    startRound();
+  });
+
+  // ─── ROUND LOGIC ──────────────────────────────────────────────────────────
+  function startRound() {
+    clearFlies();
+    caught = 0;
+    caughtDisplay.textContent = '0';
+    frog.className = 'frog-emoji';
+
+    // pick target
+    targetNumber = selectedNums[Math.floor(Math.random() * selectedNums.length)];
+    targetDisplay.textContent = targetNumber;
+
+    // spawn more flies than needed (so kid has to count, not just click all)
+    const extra = Math.min(3, Math.floor(targetNumber / 2) + 1);
+    const total  = targetNumber + extra;
+    spawnFlies(total);
+    roundActive = true;
+  }
+
+  function spawnFlies(count) {
+    const safeTop    = 80;
+    const safeBottom = window.innerHeight - 280;
+    const safeLeft   = 40;
+    const safeRight  = window.innerWidth - 80;
+
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'fly';
+
+      const flyEmoji = FLY_EMOJIS[Math.floor(Math.random() * FLY_EMOJIS.length)];
+      el.textContent = flyEmoji;
+
+      // random position
+      const x = safeLeft + Math.random() * (safeRight - safeLeft);
+      const y = safeTop  + Math.random() * (safeBottom - safeTop);
+      el.style.left = x + 'px';
+      el.style.top  = y + 'px';
+
+      // random drift offsets for animation
+      const drift = () => (Math.random() * 60 - 30) + 'px';
+      el.style.setProperty('--dx1', drift()); el.style.setProperty('--dy1', drift());
+      el.style.setProperty('--dx2', drift()); el.style.setProperty('--dy2', drift());
+      el.style.setProperty('--dx3', drift()); el.style.setProperty('--dy3', drift());
+      el.style.setProperty('--dx4', drift()); el.style.setProperty('--dy4', drift());
+
+      const duration = 2 + Math.random() * 3;
+      el.style.animationDuration = duration + 's';
+      el.style.animationDelay    = (Math.random() * 2) + 's';
+
+      el.addEventListener('click', () => catchFly(el));
+      fliesArea.appendChild(el);
+      flies.push(el);
+    }
+  }
+
+  function catchFly(el) {
+    if (!roundActive || el.classList.contains('caught')) return;
+    el.classList.add('caught');
+    caught++;
+    caughtDisplay.textContent = caught;
+
+    // frog chomps
+    frog.classList.remove('chomp');
+    void frog.offsetWidth; // reflow
+    frog.classList.add('chomp');
+
+    // celebration particles
+    spawnStars(3);
+
+    if (caught >= targetNumber) {
+      roundActive = false;
+      setTimeout(showWin, 500);
+    }
+  }
+
+  function clearFlies() {
+    flies.forEach(f => f.remove());
+    flies = [];
+    // also clear any stars
+    document.querySelectorAll('.star').forEach(s => s.remove());
+  }
+
+  // ─── WIN ──────────────────────────────────────────────────────────────────
+  function showWin() {
+    frog.className = 'frog-emoji happy';
+    spawnStars(12);
+
+    const cel = CELEBRATES[Math.floor(Math.random() * CELEBRATES.length)];
+    document.getElementById('winEmoji').textContent  = cel.emoji;
+    document.getElementById('winTitle').textContent  = cel.title;
+    document.getElementById('winMsg').textContent    = cel.msg;
+    winOverlay.classList.remove('hidden');
+  }
+
+  // ─── STARS ────────────────────────────────────────────────────────────────
+  function spawnStars(count) {
+    const STAR_EMOJIS = ['⭐','🌟','✨','💫','🎊','🎈'];
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.textContent = STAR_EMOJIS[Math.floor(Math.random() * STAR_EMOJIS.length)];
+      s.style.left = (10 + Math.random() * 80) + 'vw';
+      s.style.top  = (10 + Math.random() * 70) + 'vh';
+      s.style.animationDelay = (Math.random() * 0.3) + 's';
+      document.body.appendChild(s);
+      s.addEventListener('animationend', () => s.remove());
+    }
+  }
+</script>
+</body>
+</html>
